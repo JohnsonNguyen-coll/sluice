@@ -483,6 +483,7 @@
 .form-step-label {margin-bottom:16px}
 .workspace-topnav .create-payment-wallet>p {font-size:14px;color:var(--muted);max-width:640px}
 .workspace-topnav .create-payment-wallet .live-form {margin-top:30px}
+.wallet-signer-choice{display:grid;gap:14px;padding:18px 20px;border:1px solid var(--border);border-radius:10px;min-width:0}.wallet-signer-choice>strong{font-size:14px}.wallet-signer-choice>p{margin:0}.wallet-signer-choice code{overflow-wrap:anywhere}.wallet-signer-choice .field-help{font-size:13px;color:var(--muted)}
 .welcome-panel {display:grid;grid-template-columns:1.05fr 1fr;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface)}
 .welcome-copy {padding:44px;display:flex;flex-direction:column;align-items:flex-start}
 .welcome-copy h2 {font-size:clamp(26px,2.6vw,36px);font-weight:550;letter-spacing:-.045em;line-height:1.22;margin:22px 0}

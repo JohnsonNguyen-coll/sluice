@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAccount, usePublicClient, useWalletClient } from "wagmi";
 import {
+  BaseError,
+  ContractFunctionRevertedError,
   decodeEventLog,
   formatUnits,
   parseUnits,
@@ -140,6 +142,21 @@ function addr(value: FormDataEntryValue | null): Address {
     throw Error("Enter a valid wallet address");
   return value;
 }
+function transactionErrorMessage(error: unknown): string {
+  if (error instanceof BaseError) {
+    const revert = error.walk(
+      (cause) => cause instanceof ContractFunctionRevertedError,
+    ) as ContractFunctionRevertedError | null;
+    if (revert?.data?.errorName) {
+      return `Contract rejected the transaction: ${revert.data.errorName}.`;
+    }
+    if (revert) {
+      return "The contract rejected the transaction without a reason. Check the connected network, contract configuration and transaction details in your wallet.";
+    }
+    return error.shortMessage || "Transaction failed";
+  }
+  return error instanceof Error ? error.message : "Transaction failed";
+}
 function h32(value: string): Hex {
   if (!isHex(value) || value.length !== 66) throw Error("Enter a 32-byte hash");
   return value;
@@ -192,11 +209,7 @@ function useTransaction() {
       refresh();
     } catch (error) {
       setPhase("");
-      setError(
-        error instanceof Error
-          ? error.message.split("\n")[0]
-          : "Transaction failed",
-      );
+      setError(transactionErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -273,9 +286,8 @@ function CreateWallet() {
       <div className="form-step-label">STEP 1 OF 3 · CREATE A WALLET</div>
       <h2>A payment wallet you control</h2>
       <p>
-        Keep ownership in your connected wallet. Enter the agent’s public
-        signing address. This creates a payment account, not an AI agent. You
-        can fund it and connect your agent after creation.
+        Your connected wallet will own this payment account. You can start with
+        that same address as the signer and change it when you connect an agent.
       </p>
       <div className="live-actions" aria-label="Payment wallet features">
         <span className="badge">Multi-token support</span>
@@ -305,7 +317,7 @@ function CreateWallet() {
               "createWallet",
               [
                 address,
-                addr(form.get("signer")),
+                address,
                 window,
                 keccak256(toHex(crypto.randomUUID())),
               ],
@@ -326,12 +338,15 @@ function CreateWallet() {
           });
         }}
       >
-        <Field label="Your agent’s public signing address" name="signer" />
-        <p className="field-help">
-          Paste the public address used by your agent’s signing key. Never paste
-          a private key.{" "}
-          <Link href="/docs/quickstart/agent">How to connect an agent ↗</Link>
-        </p>
+        <div className="wallet-signer-choice">
+          <strong>Payment signing wallet</strong>
+          <p>Your connected wallet: <code>{address || "Connect a wallet first"}</code></p>
+          <p className="field-help">
+            You can approve paid API calls with this wallet. Before running an
+            unattended agent, change its signer in wallet settings so your owner
+            key stays private.
+          </p>
+        </div>
         <details className="workspace-disclosure">
           <summary>Advanced wallet settings</summary>
           <Field
